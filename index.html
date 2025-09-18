@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KMRL DocHub - Document Management System</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --radius: 0.5rem;
+            --radius-lg: 0.75rem;
+        }
+
+        body {
+            background-color: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.5;
+            padding: 1.5rem;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 1.5rem;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            height: fit-content;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+        }
+
+        .brand-logo {
+            width: 48px;
+            height: 48px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.25rem;
+        }
+
+        .brand-text h3 {
+            font-weight: 600;
+        }
+
+        .brand-text p {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            margin-bottom: 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover {
+            background: var(--gray-100);
+        }
+
+        .nav-item-content {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-item i {
+            width: 20px;
+            color: var(--gray-500);
+        }
+
+        .nav-item span {
+            font-size: 0.9rem;
+        }
+
+        .nav-count {
+            background: var(--gray-200);
+            color: var(--gray-600);
+            padding: 0.15rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+        }
+
+        .section-title {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            text-transform: uppercase;
+            margin: 1.5rem 0 0.75rem;
+            padding-left: 0.75rem;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 0.5rem;
+            border-radius: var(--radius);
+            border: 1px solid var(--gray-300);
+            background: white;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-secondary {
+            background: white;
+            border: 1px solid var(--gray-300);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-100);
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            color: var(--gray-400);
+            margin-top: 2rem;
+            text-align: center;
+        }
+
+        /* Main Content Styles */
+        .search-header {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-bottom: 1.5rem;
+        }
+
+        .search-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius);
+            padding: 0.5rem 1rem;
+            gap: 0.5rem;
+        }
+
+        .search-box input {
+            border: none;
+            flex: 1;
+            padding: 0.5rem 0;
+            font-size: 1rem;
+        }
+
+        .reset-btn {
+            background: var(--gray-200);
+            border: none;
+            border-radius: var(--radius);
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .reset-btn:hover {
+            background: var(--gray-300);
+        }
+
+        .stats {
+            text-align: right;
+        }
+
+        .stats-total {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .stats-label {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+        }
+
+        .features {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--gray-600);
+        }
+
+        .features div {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Document List Styles */
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .document-list, .insights-panel {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+        }
+
+        .document-list h3, .insights-panel h4 {
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .document-item {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .document-item:hover {
+            box-shadow: var(--shadow);
+            transform: translateY(-2px);
+        }
+
+        .doc-content {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .doc-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--gray-100);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray-600);
+        }
+
+        .doc-details h4 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .doc-meta {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .doc-preview {
+            font-size: 0.9rem;
+            color: var(--gray-600);
+            margin-bottom: 0.5rem;
+        }
+
+        .doc-tags {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .tag {
+            background: var(--gray-100);
+            color: var(--gray-600);
+            padding: 0.25rem 0.5rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+        }
+
+        .doc-actions {
+            text-align: right;
+        }
+
+        .doc-status {
+            font-size: 0.9rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .status-approved {
+            color: var(--secondary);
+            font-weight: 600;
+        }
+
+        .status-pending {
+            color: var(--warning);
+            font-weight: 600;
+        }
+
+        .status-rejected {
+            color: var(--danger);
+            font-weight: 600;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.8rem;
+            border-radius: var(--radius);
+            cursor: pointer;
+            border: 1px solid var(--gray-300);
+            background: white;
+            transition: all 0.2s;
+        }
+
+        .btn-sm:hover {
+            background: var(--gray-100);
+        }
+
+        .btn-approve {
+            background: var(--secondary);
+            color: white;
+            border: none;
+        }
+
+        .btn-approve:hover {
+            background: #0da271;
+        }
+
+        /* Insights Panel */
+        .insight-item {
+            margin-bottom: 1.5rem;
+        }
+
+        .insight-item p {
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .insight-item strong {
+            color: var(--gray-800);
+        }
+
+        .insight-list {
+            list-style: disc;
+            padding-left: 1.5rem;
+            font-size: 0.9rem;
+            color: var(--gray-600);
+        }
+
+        .alert-item {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #fef3cd;
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+        }
+
+        .quick-filters {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1.5rem;
+            display: none;
+        }
+
+        .modal {
+            background: white;
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 900px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-lg);
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-title h3 {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .modal-meta {
+            font-size: 0.8rem;
+            color: var(--gray-500);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .modal-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .doc-preview-pane {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 1rem;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        .doc-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .info-box {
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 1rem;
+        }
+
+        .info-title {
+            font-size: 0.75rem;
+            color: var(--gray-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .info-content {
+            font-size: 0.9rem;
+        }
+
+        /* Responsive Styles */
+        @media (max-width: 1024px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .modal-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .search-container {
+                flex-direction: column;
+            }
+            
+            .stats {
+                text-align: left;
+            }
+            
+            .document-item {
+                flex-direction: column;
+            }
+            
+            .doc-actions {
+                text-align: left;
+                margin-top: 1rem;
+            }
+            
+            .action-buttons {
+                justify-content: flex-start;
+            }
+            
+            .modal-header {
+                flex-direction: column;
+            }
+            
+            .modal-actions {
+                margin-top: 1rem;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-logo">KM</div>
+                <div class="brand-text">
+                    <h3>KMRL DocHub</h3>
+                    <p>Document Intelligence & Workflow</p>
+                </div>
+            </div>
+
+            <nav>
+                <div class="nav-item">
+                    <div class="nav-item-content">
+                        <i class="fas fa-file-alt"></i>
+                        <span>All Documents</span>
+                    </div>
+                    <div class="nav-count">12</div>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-item-content">
+                        <i class="fas fa-archive"></i>
+                        <span>Archived</span>
+                    </div>
+                    <div class="nav-count">3</div>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-item-content">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Approved</span>
+                    </div>
+                    <div class="nav-count">7</div>
+                </div>
+                <div class="nav-item">
+                    <div class="nav-item-content">
+                        <i class="fas fa-times-circle"></i>
+                        <span>Rejected</span>
+                    </div>
+                    <div class="nav-count">2</div>
+                </div>
+            </nav>
+
+            <div class="section-title">Filters</div>
+            <select id="type-filter">
+                <option value="all">All types</option>
+                <option value="invoice">Invoice</option>
+                <option value="report">Report</option>
+                <option value="contract">Contract</option>
+            </select>
+            <select id="dept-filter">
+                <option value="all">All departments</option>
+                <option value="Operations">Operations</option>
+                <option value="Finance">Finance</option>
+                <option value="HR">HR</option>
+            </select>
+
+            <div class="section-title">Quick Actions</div>
+            <button class="btn-primary" id="upload-btn">
+                <i class="fas fa-cloud-upload-alt"></i> Upload Documents
+            </button>
+            <input type="file" id="file-input" multiple style="display: none;">
+            <button class="btn-secondary">
+                <i class="fas fa-bolt"></i> Start OCR Batch
+            </button>
+
+            <div class="footer-note">
+                Prototype • Demo only • Backend stubs for OCR & AI
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main>
+            <div class="search-header">
+                <div class="search-container">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Search documents, e.g. 'invoice March 2025'">
+                    </div>
+                    <button class="reset-btn" id="reset-btn">Reset</button>
+                    <div class="stats">
+                        <div class="stats-total">12</div>
+                        <div class="stats-label">Total Documents</div>
+                        <div class="stats-label" id="upload-status">Uploading: No</div>
+                    </div>
+                </div>
+                <div class="features">
+                    <div><i class="fas fa-search"></i> Semantic Search</div>
+                    <div><i class="fas fa-tags"></i> Auto-tagging</div>
+                    <div><i class="fas fa-bolt"></i> Priority Routing</div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <section class="document-list">
+                    <h3>Document List</h3>
+                    <div id="documents-container">
+                        <!-- Documents will be rendered here -->
+                    </div>
+                </section>
+
+                <aside class="insights-panel">
+                    <h4>Insights</h4>
+                    <div class="insight-item">
+                        <p>Average approval time: <strong>18 hours</strong></p>
+                        <p>Top departments contributing docs:</p>
+                        <ul class="insight-list">
+                            <li>Operations (42%)</li>
+                            <li>Finance (25%)</li>
+                            <li>HR (15%)</li>
+                        </ul>
+                    </div>
+                    <div class="insight-item">
+                        <div class="alert-item">
+                            <strong>Alerts</strong>
+                            <p>Contracts expiring in 30 days: <strong>3</strong></p>
+                        </div>
+                    </div>
+                    <div class="insight-item">
+                        <p class="info-title">Quick Filters</p>
+                        <div class="quick-filters">
+                            <button class="btn-sm" data-filter="invoice">Invoices</button
