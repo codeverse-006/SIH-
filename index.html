@@ -435,7 +435,7 @@
             margin-top: 0.5rem;
         }
 
-        /* Modal Styles */
+        /* Modal Styles (original + fixed duplicate display bug) */
         .modal-overlay {
             position: fixed;
             top: 0;
@@ -443,12 +443,17 @@
             right: 0;
             bottom: 0;
             background: rgba(0, 0, 0, 0.5);
+            /* initially hidden; shown by adding .show class */
+            display: none;
+            z-index: 1000;
+            padding: 1.5rem;
+        }
+
+        /* when JS wants to show the modal, we add .show */
+        .modal-overlay.show {
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 1000;
-            padding: 1.5rem;
-            display: none;
         }
 
         .modal {
@@ -581,6 +586,57 @@
                 width: 100%;
             }
         }
+
+        /* === ADDITIONAL CSS for loader, progress bar & fade-in animation === */
+        .loader {
+          border: 3px solid var(--gray-200);
+          border-top: 3px solid var(--primary);
+          border-radius: 50%;
+          width: 18px;
+          height: 18px;
+          animation: spin 1s linear infinite;
+          display: inline-block;
+          vertical-align: middle;
+          margin-right: 8px;
+        }
+
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+
+        .status-message {
+          font-size: 0.95rem;
+          color: var(--gray-600);
+          margin-bottom: 1rem;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .progress-bar-container {
+          width: 100%;
+          background-color: var(--gray-200);
+          border-radius: 6px;
+          overflow: hidden;
+          height: 8px;
+        }
+
+        .progress-bar {
+          height: 100%;
+          width: 0%;
+          background-color: var(--primary);
+          transition: width 0.25s linear;
+        }
+
+        .fade-in {
+          animation: fadeInUp 0.45s forwards;
+        }
+
+        @keyframes fadeInUp {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
 <body>
@@ -704,4 +760,260 @@
                     <div class="insight-item">
                         <p class="info-title">Quick Filters</p>
                         <div class="quick-filters">
-                            <button class="btn-sm" data-filter="invoice">Invoices</button
+                            <button class="btn-sm" data-filter="invoice">Invoices</button>
+                            <button class="btn-sm" data-filter="report">Reports</button>
+                            <button class="btn-sm" data-filter="contract">Contracts</button>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal (preview) -->
+    <div class="modal-overlay" id="modal-overlay" aria-hidden="true">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <div class="modal-title">
+            <h3 id="modal-title">Document Title</h3>
+            <div class="modal-meta" id="modal-meta">Details here</div>
+          </div>
+          <div class="modal-actions">
+            <button class="btn-sm" id="close-modal">Close</button>
+          </div>
+        </div>
+        <div class="modal-content">
+          <div class="doc-preview-pane" id="modal-preview"></div>
+          <div class="doc-sidebar">
+            <div class="info-box">
+              <p class="info-title">Extracted Info</p>
+              <div class="info-content" id="modal-info"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts: upload + OCR simulation + progress bar + modal -->
+    <script>
+      // Element references
+      const uploadBtn = document.getElementById('upload-btn');
+      const fileInput = document.getElementById('file-input');
+      const uploadStatus = document.getElementById('upload-status');
+      const docsContainer = document.getElementById('documents-container');
+      const statsTotalEl = document.querySelector('.stats-total');
+      const modalOverlay = document.getElementById('modal-overlay');
+      const closeModalBtn = document.getElementById('close-modal');
+
+      // Click upload button opens file picker
+      uploadBtn.addEventListener('click', () => fileInput.click());
+
+      // Helper: safely parse integer from text content
+      function parseIntSafe(text) {
+        const n = parseInt((text || '').toString().replace(/[^0-9]/g,''), 10);
+        return Number.isNaN(n) ? 0 : n;
+      }
+
+      // update stats total by delta
+      function updateStatsCount(delta = 1) {
+        const current = parseIntSafe(statsTotalEl.textContent);
+        statsTotalEl.textContent = current + delta;
+      }
+
+      // Mock AI extraction (customize fields)
+      function mockExtractInfo(filename) {
+        const name = String(filename).toLowerCase();
+
+        if (name.includes('report')) {
+          return {
+            table: {
+              "Project Name": "XYZ Terminal Condition",
+              "Project Lead": "John Doe",
+              "Deadline": "March 15, 2025",
+              "Status": "In Progress"
+            },
+            summary: "This report outlines the condition of the XYZ terminal, key maintenance issues, and recommendations for timely upgrades."
+          };
+        }
+
+        if (name.includes('invoice')) {
+          return {
+            table: {
+              "Vendor": "Acme Supplies",
+              "Invoice No.": "INV-2025-001",
+              "Amount": "₹ 125,000",
+              "Due Date": "Apr 10, 2025"
+            },
+            summary: "Invoice for materials. Verify line items and purchase order reference."
+          };
+        }
+
+        // fallback
+        return {
+          table: {
+            "Document Type": "General File",
+            "Uploader": "Local User",
+            "Uploaded On": new Date().toLocaleDateString()
+          },
+          summary: "Basic document uploaded. No detailed extraction available in demo mode."
+        };
+      }
+
+      // Render document entry (table first, then summary)
+      function renderDocument(file, summaryData) {
+        const docItem = document.createElement('div');
+        docItem.className = 'document-item fade-in';
+
+        // Build table HTML
+        const tableHTML = `<table style="width:100%; border-collapse:collapse; margin-top:6px;">
+          ${Object.entries(summaryData.table).map(([k,v]) => `
+            <tr>
+              <td style="padding:6px 8px; font-weight:600; border-bottom:1px solid #eee; width:40%;">${escapeHtml(k)}</td>
+              <td style="padding:6px 8px; border-bottom:1px solid #eee;">${escapeHtml(v)}</td>
+            </tr>
+          `).join('')}
+        </table>`;
+
+        docItem.innerHTML = `
+          <div class="doc-content">
+            <div class="doc-icon"><i class="fas fa-file"></i></div>
+            <div class="doc-details">
+              <h4>${escapeHtml(file.name)}</h4>
+              <div class="doc-meta">Size: ${(file.size/1024).toFixed(1)} KB</div>
+              ${tableHTML}
+              <div class="doc-preview" style="margin-top:8px;">${escapeHtml(summaryData.summary)}</div>
+            </div>
+          </div>
+        `;
+
+        // clicking a doc opens modal preview
+        docItem.addEventListener('click', () => openModal(file, summaryData));
+
+        // add to top of list
+        docsContainer.prepend(docItem);
+      }
+
+      // Show modal
+      function openModal(file, summaryData) {
+        document.getElementById('modal-title').textContent = file.name;
+        document.getElementById('modal-meta').textContent = `Uploaded on: ${new Date().toLocaleString()} | Size: ${(file.size/1024).toFixed(1)} KB`;
+        document.getElementById('modal-preview').textContent = summaryData.summary;
+        const infoHTML = Object.entries(summaryData.table).map(([k,v]) => `<p><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</p>`).join('');
+        document.getElementById('modal-info').innerHTML = infoHTML;
+
+        modalOverlay.classList.add('show');
+        modalOverlay.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeModal() {
+        modalOverlay.classList.remove('show');
+        modalOverlay.setAttribute('aria-hidden', 'true');
+      }
+
+      closeModalBtn.addEventListener('click', closeModal);
+      modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+      });
+
+      // Escape text for safe insertion (demo)
+      function escapeHtml(text) {
+        return String(text)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      // Main upload handler with OCR simulation + progress bar
+      fileInput.addEventListener('change', (event) => {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+
+        uploadStatus.textContent = 'Uploading: Yes';
+
+        files.forEach((file) => {
+          // Create a temporary processing card using the same document-item look
+          const processingDiv = document.createElement('div');
+          processingDiv.className = 'document-item';
+          processingDiv.innerHTML = `
+            <div class="doc-content" style="align-items:flex-start;">
+              <div class="doc-icon"><i class="fas fa-spinner"></i></div>
+              <div class="doc-details" style="flex:1;">
+                <h4 style="margin-bottom:6px;">Processing: ${escapeHtml(file.name)}</h4>
+                <div class="status-message">
+                  <div style="display:flex; align-items:center;">
+                    <span class="loader" aria-hidden="true"></span>
+                    <span>Running OCR on ${escapeHtml(file.name)}...</span>
+                  </div>
+                  <div class="progress-bar-container">
+                    <div class="progress-bar" style="width:0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          // place at top
+          docsContainer.prepend(processingDiv);
+
+          // Animate progress (~2s total)
+          const progressBar = processingDiv.querySelector('.progress-bar');
+          let progress = 0;
+          const step = 20; // 5 steps -> 100%
+          const interval = setInterval(() => {
+            progress = Math.min(100, progress + step);
+            progressBar.style.width = progress + '%';
+
+            if (progress >= 100) {
+              clearInterval(interval);
+              // show completion
+              const statusBlock = processingDiv.querySelector('.status-message');
+              if (statusBlock) {
+                statusBlock.innerHTML = `<div style="display:flex; align-items:center; gap:8px;"><i class="fas fa-check-circle" style="color: var(--secondary);"></i><span>OCR Complete for ${escapeHtml(file.name)}</span></div>`;
+              } else {
+                // fallback text
+                processingDiv.querySelector('.doc-details').insertAdjacentHTML('beforeend', `<div style="margin-top:6px;"><i class="fas fa-check-circle" style="color: var(--secondary);"></i> OCR Complete</div>`);
+              }
+
+              // Wait a brief moment then replace with real document entry
+              setTimeout(() => {
+                processingDiv.remove();
+                const summaryData = mockExtractInfo(file.name);
+                renderDocument(file, summaryData);
+                updateStatsCount(1);
+              }, 900);
+            }
+          }, 400); // 400ms * 5 = 2000ms total
+        });
+
+        // reset input so same file can be re-uploaded later if needed
+        fileInput.value = '';
+
+        // Reset uploading status after short delay
+        setTimeout(() => {
+          uploadStatus.textContent = 'Uploading: No';
+        }, 1500);
+      });
+
+      // Quick filters (demo - simple text check)
+      document.querySelectorAll('.quick-filters .btn-sm').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = btn.getAttribute('data-filter');
+          // show/hide by checking visible text — demo only
+          document.querySelectorAll('.document-item').forEach(item => {
+            const txt = item.innerText.toLowerCase();
+            if (f === 'all') item.style.display = '';
+            else if (txt.includes(f)) item.style.display = '';
+            else item.style.display = 'none';
+          });
+        });
+      });
+
+      // Reset button
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        document.getElementById('search-input').value = '';
+        document.querySelectorAll('.document-item').forEach(d => d.style.display = '');
+      });
+    </script>
+</body>
+</html>
